@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>XM Barker Bakery | Smart Management System</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    :root {
+      --brown: #b5651e;
+      --dark-brown: #5a3e2b;
+      --cream: #fef7e6;
+    }
+    body {
+      background: linear-gradient(135deg, #f9f3e6 0%, #fff3e0 100%);
+      font-family: 'Segoe UI', system-ui, -apple-system;
+    }
+    .card-header, .btn-baker {
+      background: linear-gradient(135deg, #b5651e, #8e4b12);
+      color: white;
+      border: none;
+    }
+    .btn-baker:hover {
+      background: #8e4b12;
+      transform: translateY(-1px);
+      transition: 0.2s;
+    }
+    .dashboard {
+      display: none;
+    }
+    .nav-tabs .nav-link.active {
+      background-color: #b5651e;
+      color: white;
+      border-color: #b5651e;
+    }
+    .nav-tabs .nav-link {
+      color: #5a3e2b;
+      font-weight: 600;
+    }
+    .product-img {
+      width: 60px;
+      height: 60px;
+      object-fit: cover;
+      border-radius: 12px;
+      background: #f0f0f0;
+      padding: 2px;
+    }
+    .toast-notify {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 1100;
+      min-width: 260px;
+    }
+    footer {
+      background: #2c1a0e;
+      color: #f0e2ce;
+      margin-top: 40px;
+    }
+    .table-hover tbody tr:hover {
+      background-color: #fff0e0;
+      transition: 0.2s;
+    }
+    .spinner-sm {
+      width: 1rem;
+      height: 1rem;
+      border-width: 0.15em;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Toast container -->
+<div class="toast-notify" id="toastMsg"></div>
+
+<!-- Login/Register Container -->
+<div class="container mt-5" id="authContainer">
+  <div class="row justify-content-center">
+    <div class="col-md-5">
+      <div class="card shadow-lg border-0 rounded-4">
+        <div class="card-header text-center fs-3 rounded-top-4">
+          <i class="fas fa-bread-slice"></i> XM Barker Bakery
+        </div>
+        <div class="card-body p-4">
+          <ul class="nav nav-tabs mb-3" id="authTab" role="tablist">
+            <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#loginPanel">Login</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#registerPanel">Register</button></li>
+          </ul>
+          <div class="tab-content">
+            <div class="tab-pane fade show active" id="loginPanel">
+              <input type="email" id="loginEmail" class="form-control mb-2" placeholder="Email">
+              <input type="password" id="loginPassword" class="form-control mb-2" placeholder="Password">
+              <button class="btn btn-baker w-100" onclick="login()"><i class="fas fa-sign-in-alt"></i> Login</button>
+              <div id="loginError" class="text-danger mt-2 small"></div>
+            </div>
+            <div class="tab-pane fade" id="registerPanel">
+              <input type="text" id="regName" class="form-control mb-2" placeholder="Full Name">
+              <input type="email" id="regEmail" class="form-control mb-2" placeholder="Email">
+              <input type="password" id="regPassword" class="form-control mb-2" placeholder="Password">
+              <input type="text" id="regPhone" class="form-control mb-2" placeholder="Phone (optional)">
+              <textarea id="regAddress" class="form-control mb-2" placeholder="Address (optional)"></textarea>
+              <button class="btn btn-baker w-100" onclick="register()"><i class="fas fa-user-plus"></i> Register</button>
+              <div id="regError" class="text-danger mt-2 small"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= ADMIN DASHBOARD ================= -->
+<div id="adminDashboard" class="dashboard container mt-4">
+  <div class="d-flex justify-content-between align-items-center bg-white p-3 rounded-3 shadow-sm mb-3">
+    <h2><i class="fas fa-user-shield text-warning"></i> Admin Dashboard</h2>
+    <button class="btn btn-outline-danger" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</button>
+  </div>
+  <ul class="nav nav-tabs" id="adminTabs">
+    <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#adminProducts">📦 Products</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#adminCustomers">👥 Customers</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#adminOrders">📋 Orders</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#adminReports">📊 Reports</button></li>
+  </ul>
+  <div class="tab-content bg-white p-3 rounded-bottom shadow-sm">
+    <!-- Products Tab -->
+    <div class="tab-pane fade show active" id="adminProducts">
+      <div class="row g-3">
+        <div class="col-md-4">
+          <div class="card h-100">
+            <div class="card-header">➕ Add New Product</div>
+            <div class="card-body">
+              <input type="text" id="prodName" class="form-control mb-2" placeholder="Product name">
+              <input type="text" id="prodCategory" class="form-control mb-2" placeholder="Category">
+              <input type="number" id="prodPrice" class="form-control mb-2" placeholder="Price (RWF)" step="0.01">
+              <input type="number" id="prodQty" class="form-control mb-2" placeholder="Stock quantity">
+              <label class="form-label">Product Image</label>
+              <input type="file" id="prodImage" class="form-control mb-2" accept="image/*">
+              <button class="btn btn-baker w-100" onclick="addProduct()"><i class="fas fa-plus"></i> Add Product</button>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-8">
+          <div class="card">
+            <div class="card-header">🔍 Inventory & Filters</div>
+            <div class="card-body">
+              <div class="row g-2 mb-3">
+                <div class="col-3"><input type="number" id="minPrice" class="form-control" placeholder="Min price"></div>
+                <div class="col-3"><input type="number" id="maxPrice" class="form-control" placeholder="Max price"></div>
+                <div class="col-3"><input type="text" id="searchCategory" class="form-control" placeholder="Category"></div>
+                <div class="col-3"><input type="number" id="minQty" class="form-control" placeholder="Min stock"></div>
+                <div class="col-4"><select id="sortBy" class="form-select"><option value="">Sort by</option><option value="price_asc">Price ↑</option><option value="price_desc">Price ↓</option><option value="name_asc">Name A-Z</option><option value="quantity_asc">Stock ↑</option></select></div>
+                <div class="col-4"><button class="btn btn-baker w-100" onclick="searchProducts()"><i class="fas fa-search"></i> Search</button></div>
+                <div class="col-4"><button class="btn btn-secondary w-100" onclick="resetProductFilters()"><i class="fas fa-undo"></i> Reset</button></div>
+              </div>
+              <div id="adminProductsTable" class="table-responsive">
+                <div class="text-center py-3"><div class="spinner-border text-brown" role="status"></div> Loading...</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Customers Tab -->
+    <div class="tab-pane fade" id="adminCustomers">
+      <div class="row g-3">
+        <div class="col-md-5">
+          <div class="card"><div class="card-header">➕ Add New Customer</div><div class="card-body"><input type="text" id="custName" class="form-control mb-2" placeholder="Full Name"><input type="email" id="custEmail" class="form-control mb-2" placeholder="Email"><input type="password" id="custPass" class="form-control mb-2" placeholder="Password"><input type="text" id="custPhone" class="form-control mb-2" placeholder="Phone"><textarea id="custAddress" class="form-control mb-2" placeholder="Address"></textarea><button class="btn btn-success w-100" onclick="addCustomer()"><i class="fas fa-user-plus"></i> Create Customer</button></div></div>
+        </div>
+        <div class="col-md-7"><div class="card"><div class="card-header">👥 Registered Customers</div><div class="card-body"><div id="customersList" class="table-responsive"></div></div></div></div>
+      </div>
+    </div>
+
+    <!-- Orders Tab -->
+    <div class="tab-pane fade" id="adminOrders">
+      <div class="card"><div class="card-header">📦 All Orders (Update Status)</div><div class="card-body"><div id="adminOrdersTable" class="table-responsive"></div></div></div>
+    </div>
+
+    <!-- Reports Tab -->
+    <div class="tab-pane fade" id="adminReports">
+      <div class="row g-3">
+        <div class="col-md-6"><div class="card"><div class="card-header">📈 Sales Report</div><div class="card-body"><button class="btn btn-primary mb-2" onclick="loadSalesReport()"><i class="fas fa-chart-line"></i> Generate Report</button><div id="salesReport"></div></div></div></div>
+        <div class="col-md-6"><div class="card"><div class="card-header">📦 Inventory Report</div><div class="card-body"><button class="btn btn-primary mb-2" onclick="loadInventoryReport()"><i class="fas fa-boxes"></i> Refresh Report</button><div id="inventoryReport"></div></div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= CUSTOMER DASHBOARD ================= -->
+<div id="customerDashboard" class="dashboard container mt-4">
+  <div class="d-flex justify-content-between align-items-center bg-white p-3 rounded-3 shadow-sm mb-3">
+    <h2><i class="fas fa-user text-success"></i> Customer Dashboard</h2>
+    <button class="btn btn-outline-danger" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</button>
+  </div>
+  <ul class="nav nav-tabs">
+    <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#customerProductsTab">🛒 Browse Products</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#placeOrderTab">📝 Place Order</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#orderHistoryTab">📜 Order History</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#trackOrderTab">🚚 Track Order</button></li>
+  </ul>
+  <div class="tab-content bg-white p-3 rounded-bottom shadow-sm">
+    <div class="tab-pane fade show active" id="customerProductsTab"><div id="customerProductsList" class="table-responsive"></div></div>
+    <div class="tab-pane fade" id="placeOrderTab"><div id="orderProductsSelection"></div><button class="btn btn-baker mt-3 w-100" onclick="submitOrder()"><i class="fas fa-check-circle"></i> Place Order</button><div id="orderResult" class="mt-2"></div></div>
+    <div class="tab-pane fade" id="orderHistoryTab"><div id="orderHistory"></div></div>
+    <div class="tab-pane fade" id="trackOrderTab"><input type="number" id="trackOrderId" class="form-control mb-2" placeholder="Order ID"><button class="btn btn-info w-100" onclick="trackOrder()"><i class="fas fa-location-dot"></i> Track Order</button><div id="trackInfo" class="mt-3"></div></div>
+  </div>
+</div>
+
+<footer class="text-center p-3"><small>© XM Barker Bakery | Real-time Inventory & Order Management</small></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  const API = '/api';
+
+  // Helper: show toast messages
+  function showToast(message, type = 'success') {
+    const toastDiv = document.getElementById('toastMsg');
+    toastDiv.innerHTML = `<div class="alert alert-${type} alert-dismissible fade show shadow" role="alert">${message}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>`;
+    setTimeout(() => { toastDiv.innerHTML = ''; }, 3500);
+  }
+
+  // Convert file to base64
+  function fileToBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = error => reject(error);
+    });
+  }
+
+  // ======================== AUTHENTICATION ========================
+  async function login() {
+    const email = document.getElementById('loginEmail').value;
+    const password = document.getElementById('loginPassword').value;
+    const res = await fetch(`${API}/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) });
+    if (res.ok) {
+      const data = await res.json();
+      document.getElementById('authContainer').style.display = 'none';
+      if (data.role === 'admin') {
+        document.getElementById('adminDashboard').style.display = 'block';
+        initAdmin();
+      } else {
+        document.getElementById('customerDashboard').style.display = 'block';
+        initCustomer();
+      }
+      showToast(`Welcome ${data.name}!`, 'success');
+    } else {
+      document.getElementById('loginError').innerText = 'Invalid credentials';
+    }
+  }
+
+  async function register() {
+    const full_name = document.getElementById('regName').value;
+    const email = document.getElementById('regEmail').value;
+    const password = document.getElementById('regPassword').value;
+    const phone = document.getElementById('regPhone').value;
+    const address = document.getElementById('regAddress').value;
+    const res = await fetch(`${API}/register`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ full_name, email, password, phone, address }) });
+    if (res.ok) {
+      showToast('Registration successful! Please login.', 'success');
+      document.querySelector('#login-tab').click();
+    } else {
+      const err = await res.json();
+      document.getElementById('regError').innerText = err.error;
+    }
+  }
+
+  async function logout() {
+    await fetch(`${API}/logout`, { method: 'POST' });
+    location.reload();
+  }
+
+  // ======================== ADMIN FUNCTIONS ========================
+  async function initAdmin() {
+    await searchProducts();
+    await loadCustomers();
+    await loadAdminOrders();
+    await loadSalesReport();    // initial load
+    await loadInventoryReport();
+  }
+
+  async function searchProducts() {
+    const minPrice = document.getElementById('minPrice')?.value || '';
+    const maxPrice = document.getElementById('maxPrice')?.value || '';
+    const category = document.getElementById('searchCategory')?.value || '';
+    const minQty = document.getElementById('minQty')?.value || '';
+    let sort = document.getElementById('sortBy')?.value || '';
+    let sortBy = '', sortOrder = '';
+    if (sort === 'price_asc') { sortBy = 'price'; sortOrder = 'asc'; }
+    else if (sort === 'price_desc') { sortBy = 'price'; sortOrder = 'desc'; }
+    else if (sort === 'name_asc') { sortBy = 'name'; sortOrder = 'asc'; }
+    else if (sort === 'quantity_asc') { sortBy = 'quantity'; sortOrder = 'asc'; }
+    let url = `${API}/products?`;
+    if (minPrice) url += `minPrice=${minPrice}&`;
+    if (maxPrice) url += `maxPrice=${maxPrice}&`;
+    if (category) url += `category=${encodeURIComponent(category)}&`;
+    if (minQty) url += `minQuantity=${minQty}&`;
+    if (sortBy) url += `sortBy=${sortBy}&sortOrder=${sortOrder}`;
+    const res = await fetch(url);
+    const products = await res.json();
+    renderAdminProducts(products);
+  }
+
+  function renderAdminProducts(products) {
+    const container = document.getElementById('adminProductsTable');
+    if (!products.length) {
+      container.innerHTML = '<div class="alert alert-info">No products found. Add your first product!</div>';
+      return;
+    }
+    let html = `<table class="table table-hover align-middle"><thead class="table-dark"><tr><th>Image</th><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Actions</th></tr></thead><tbody>`;
+    products.forEach(p => {
+      const imgHtml = p.image ? `<img src="${p.image}" class="product-img" alt="product" onerror="this.onerror=null;this.src='https://placehold.co/60x60?text=No+Image';">` : `<i class="fas fa-bread-slice fa-2x text-secondary"></i>`;
+      html += `<tr>
+        <td>${imgHtml}</td>
+        <td>${escapeHtml(p.name)}</td>
+        <td>${escapeHtml(p.category)}</td>
+        <td>${p.price} RWF</td>
+        <td class="${p.quantity < 5 ? 'text-danger fw-bold' : ''}">${p.quantity}</td>
+        <td>
+          <button class="btn btn-sm btn-warning me-1" onclick="updateQuantity(${p.id})"><i class="fas fa-edit"></i> Qty</button>
+          <button class="btn btn-sm btn-info me-1" onclick="updateProductImage(${p.id})"><i class="fas fa-image"></i> Image</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteProduct(${p.id})"><i class="fas fa-trash"></i> Del</button>
+        </td>
+      </tr>`;
+    });
+    html += `</tbody></table>`;
+    container.innerHTML = html;
+  }
+
+  window.updateQuantity = async (id) => {
+    let newQty = prompt('Enter new stock quantity:');
+    if (newQty === null) return;
+    newQty = parseInt(newQty);
+    if (isNaN(newQty)) return;
+    await fetch(`${API}/products/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ quantity: newQty }) });
+    searchProducts();
+    loadInventoryReport();
+    showToast('Stock updated', 'success');
+  };
+
+  window.updateProductImage = async (id) => {
+    const fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.accept = 'image/*';
+    fileInput.onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const base64 = await fileToBase64(file);
+      await fetch(`${API}/products/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: base64 }) });
+      searchProducts();
+      showToast('Product image updated', 'success');
+    };
+    fileInput.click();
+  };
+
+  window.deleteProduct = async (id) => {
+    if (!confirm('Delete product permanently?')) return;
+    await fetch(`${API}/products/${id}`, { method: 'DELETE' });
+    searchProducts();
+    loadInventoryReport();
+    showToast('Product deleted', 'danger');
+  };
+
+  window.addProduct = async () => {
+    const name = document.getElementById('prodName').value.trim();
+    const category = document.getElementById('prodCategory').value.trim();
+    const price = parseFloat(document.getElementById('prodPrice').value);
+    const quantity = parseInt(document.getElementById('prodQty').value);
+    const imageFile = document.getElementById('prodImage').files[0];
+    let imageBase64 = null;
+    if (imageFile) imageBase64 = await fileToBase64(imageFile);
+    if (!name || !category || isNaN(price) || isNaN(quantity)) {
+      showToast('All fields are required', 'danger');
+      return;
+    }
+    await fetch(`${API}/products`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, category, price, quantity, image: imageBase64 })
+    });
+    showToast('Product added successfully', 'success');
+    // Clear form
+    document.getElementById('prodName').value = '';
+    document.getElementById('prodCategory').value = '';
+    document.getElementById('prodPrice').value = '';
+    document.getElementById('prodQty').value = '';
+    document.getElementById('prodImage').value = '';
+    // Refresh product list and inventory report
+    await searchProducts();
+    await loadInventoryReport();
+  };
+
+  window.resetProductFilters = () => {
+    document.getElementById('minPrice').value = '';
+    document.getElementById('maxPrice').value = '';
+    document.getElementById('searchCategory').value = '';
+    document.getElementById('minQty').value = '';
+    document.getElementById('sortBy').value = '';
+    searchProducts();
+  };
+
+  // Admin Customers
+  async function loadCustomers() {
+    const res = await fetch(`${API}/users`);
+    const customers = await res.json();
+    let html = `<table class="table table-sm table-hover"><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Action</th></tr></thead><tbody>`;
+    customers.forEach(c => {
+      html += `<tr><td>${escapeHtml(c.full_name)}</td><td>${escapeHtml(c.email)}</td><td>${escapeHtml(c.phone || '—')}</td><td><button class="btn btn-sm btn-danger" onclick="deleteCustomer(${c.id})"><i class="fas fa-trash"></i> Delete</button></td></tr>`;
+    });
+    html += `</tbody></table>`;
+    document.getElementById('customersList').innerHTML = html;
+  }
+
+  window.addCustomer = async () => {
+    const full_name = document.getElementById('custName').value.trim();
+    const email = document.getElementById('custEmail').value.trim();
+    const password = document.getElementById('custPass').value;
+    const phone = document.getElementById('custPhone').value;
+    const address = document.getElementById('custAddress').value;
+    if (!full_name || !email || !password) return showToast('Name, email and password required', 'danger');
+    await fetch(`${API}/users`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ full_name, email, password, phone, address })
+    });
+    showToast('Customer added', 'success');
+    loadCustomers();
+    document.getElementById('custName').value = '';
+    document.getElementById('custEmail').value = '';
+    document.getElementById('custPass').value = '';
+    document.getElementById('custPhone').value = '';
+    document.getElementById('custAddress').value = '';
+  };
+
+  window.deleteCustomer = async (id) => {
+    if (!confirm('Delete customer?')) return;
+    await fetch(`${API}/users/${id}`, { method: 'DELETE' });
+    loadCustomers();
+    showToast('Customer deleted', 'danger');
+  };
+
+  // Admin Orders
+  async function loadAdminOrders() {
+    const res = await fetch(`${API}/orders`);
+    const orders = await res.json();
+    let html = `<table class="table table-bordered table-hover"><thead class="table-light"><tr><th>ID</th><th>Customer</th><th>Date</th><th>Total (RWF)</th><th>Status</th><th>Update</th></tr></thead><tbody>`;
+    for (let o of orders) {
+      html += `<tr>
+        <td>${o.id}</td>
+        <td>${escapeHtml(o.customer_name)}</td>
+        <td>${new Date(o.order_date).toLocaleString()}</td>
+        <td>${o.total_amount}</td>
+        <td><span class="badge bg-info">${o.status}</span></td>
+        <td>
+          <select id="status_${o.id}" class="form-select form-select-sm d-inline-block w-auto">
+            <option ${o.status === 'pending' ? 'selected' : ''}>pending</option>
+            <option ${o.status === 'shipped' ? 'selected' : ''}>shipped</option>
+            <option ${o.status === 'delivered' ? 'selected' : ''}>delivered</option>
+          </select>
+          <button class="btn btn-sm btn-primary mt-1" onclick="updateOrderStatus(${o.id})">Update</button>
+        </td>
+      </tr>`;
+    }
+    html += `</tbody></table>`;
+    document.getElementById('adminOrdersTable').innerHTML = html;
+  }
+
+  window.updateOrderStatus = async (orderId) => {
+    const status = document.getElementById(`status_${orderId}`).value;
+    await fetch(`${API}/orders/${orderId}/status`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status })
+    });
+    loadAdminOrders();
+    showToast('Order status updated', 'success');
+  };
+
+  // Reports
+  window.loadSalesReport = async () => {
+    const res = await fetch(`${API}/reports/sales`);
+    const data = await res.json();
+    if (!data.length) {
+      document.getElementById('salesReport').innerHTML = '<div class="alert alert-secondary">No delivered sales yet.</div>';
+      return;
+    }
+    let html = `<table class="table table-sm table-hover"><thead><tr><th>Product</th><th>Units Sold</th><th>Revenue (RWF)</th></tr></thead><tbody>`;
+    data.forEach(r => html += `<tr><td>${escapeHtml(r.product_name)}</td><td>${r.total_quantity}</td><td>${r.revenue}</td></tr>`);
+    html += `</tbody></table>`;
+    document.getElementById('salesReport').innerHTML = html;
+  };
+
+  window.loadInventoryReport = async () => {
+    const res = await fetch(`${API}/reports/inventory`);
+    const data = await res.json();
+    let html = `<div class="list-group">`;
+    data.forEach(p => {
+      const lowStockClass = p.quantity < 5 ? 'list-group-item-danger' : '';
+      html += `<div class="list-group-item d-flex justify-content-between align-items-center ${lowStockClass}">
+        <div><strong>${escapeHtml(p.name)}</strong> <span class="text-muted">(${escapeHtml(p.category)})</span></div>
+        <span class="badge ${p.quantity < 5 ? 'bg-danger' : 'bg-secondary'} rounded-pill">${p.quantity} left</span>
+      </div>`;
+    });
+    html += `</div>`;
+    document.getElementById('inventoryReport').innerHTML = html;
+  };
+
+  // ======================== CUSTOMER FUNCTIONS ========================
+  async function initCustomer() {
+    await loadCustomerProducts();
+    await loadOrderProductsForCheckout();
+    await loadOrderHistory();
+  }
+
+  async function loadCustomerProducts() {
+    const res = await fetch(`${API}/products`);
+    const products = await res.json();
+    if (!products.length) {
+      document.getElementById('customerProductsList').innerHTML = '<div class="alert alert-info">No products available.</div>';
+      return;
+    }
+    let html = `<table class="table table-hover align-middle"><thead><tr><th>Image</th><th>Name</th><th>Category</th><th>Price (RWF)</th><th>Stock</th></tr></thead><tbody>`;
+    products.forEach(p => {
+      const imgHtml = p.image ? `<img src="${p.image}" class="product-img" alt="product" onerror="this.onerror=null;this.src='https://placehold.co/60x60?text=No+Image';">` : `<i class="fas fa-bread-slice fa-2x text-secondary"></i>`;
+      html += `<tr>
+        <td>${imgHtml}</td>
+        <td>${escapeHtml(p.name)}</td>
+        <td>${escapeHtml(p.category)}</td>
+        <td>${p.price} RWF</td>
+        <td class="${p.quantity < 5 ? 'text-danger' : ''}">${p.quantity}</td>
+      </tr>`;
+    });
+    html += `</tbody></table>`;
+    document.getElementById('customerProductsList').innerHTML = html;
+  }
+
+  async function loadOrderProductsForCheckout() {
+    const res = await fetch(`${API}/products`);
+    const products = await res.json();
+    let html = `<div class="row g-3">`;
+    products.forEach(p => {
+      html += `<div class="col-md-4">
+        <div class="card h-100 text-center p-2">
+          ${p.image ? `<img src="${p.image}" style="height:100px; object-fit:cover; border-radius:8px; margin-bottom:8px;" onerror="this.src='https://placehold.co/100x100?text=No+Image';">` : '<i class="fas fa-bread-slice fa-3x mb-2"></i>'}
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="prod_${p.id}" data-id="${p.id}">
+            <label class="form-check-label fw-bold" for="prod_${p.id}">${escapeHtml(p.name)}</label>
+          </div>
+          <p class="small">${p.price} RWF | Stock: ${p.quantity}</p>
+          <input type="number" id="qty_${p.id}" class="form-control form-control-sm" placeholder="Quantity" value="1" min="1" max="${p.quantity}">
+        </div>
+      </div>`;
+    });
+    html += `</div>`;
+    document.getElementById('orderProductsSelection').innerHTML = html;
+  }
+
+  window.submitOrder = async () => {
+    const items = [];
+    document.querySelectorAll('#orderProductsSelection input[type="checkbox"]:checked').forEach(cb => {
+      const prodId = parseInt(cb.getAttribute('data-id'));
+      const qtyInput = document.getElementById(`qty_${prodId}`);
+      let qty = parseInt(qtyInput.value);
+      if (isNaN(qty) || qty <= 0) qty = 1;
+      items.push({ product_id: prodId, quantity: qty });
+    });
+    if (items.length === 0) return showToast('Select at least one product', 'danger');
+    const res = await fetch(`${API}/orders`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items })
+    });
+    if (res.ok) {
+      showToast('Order placed successfully!', 'success');
+      initCustomer();  // refresh all customer views
+      // Switch to order history tab
+      const historyTab = document.querySelector('#orderHistoryTab');
+      if (historyTab) historyTab.click();
+    } else {
+      const err = await res.json();
+      showToast('Error: ' + err.error, 'danger');
+    }
+  };
+
+  async function loadOrderHistory() {
+    const res = await fetch(`${API}/orders`);
+    const orders = await res.json();
+    if (!orders.length) {
+      document.getElementById('orderHistory').innerHTML = '<div class="alert alert-secondary">No orders yet.</div>';
+      return;
+    }
+    let html = `<div class="accordion" id="custOrderAccordion">`;
+    for (let ord of orders) {
+      const itemsRes = await fetch(`${API}/orders/${ord.id}/items`);
+      const items = await itemsRes.json();
+      html += `<div class="accordion-item">
+        <h2 class="accordion-header">
+          <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#custOrder${ord.id}">
+            Order #${ord.id} | ${new Date(ord.order_date).toLocaleDateString()} | Status: ${ord.status} | Total: ${ord.total_amount} RWF
+          </button>
+        </h2>
+        <div id="custOrder${ord.id}" class="accordion-collapse collapse">
+          <div class="accordion-body">
+            <table class="table table-sm"><thead><tr><th>Product</th><th>Qty</th><th>Unit Price</th><th>Subtotal</th></tr></thead><tbody>`;
+      items.forEach(it => {
+        html += `<tr><td>${escapeHtml(it.product_name)}</td><td>${it.quantity}</td><td>${it.unit_price}</td><td>${it.quantity * it.unit_price}</td></tr>`;
+      });
+      html += `</tbody></table></div></div></div>`;
+    }
+    html += `</div>`;
+    document.getElementById('orderHistory').innerHTML = html;
+  }
+
+  window.trackOrder = async () => {
+    const orderId = document.getElementById('trackOrderId').value;
+    if (!orderId) return showToast('Enter order ID', 'danger');
+    const res = await fetch(`${API}/orders/${orderId}`);
+    if (res.ok) {
+      const order = await res.json();
+      document.getElementById('trackInfo').innerHTML = `<div class="alert alert-success"><strong>Order #${order.id}</strong><br>Status: ${order.status}<br>Date: ${new Date(order.order_date).toLocaleString()}<br>Total: ${order.total_amount} RWF</div>`;
+    } else {
+      document.getElementById('trackInfo').innerHTML = '<div class="alert alert-danger">Order not found or not yours</div>';
+    }
+  };
+
+  function escapeHtml(str) {
+    if (!str) return '';
+    return str.replace(/[&<>]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[m]);
+  }
+</script>
+</body>
+</html>
